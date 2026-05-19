@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Firebase User + Firestore</title>
+</head>
+<body>
+ 
+  <h2>Create User</h2>
+ 
+  <input type="email" id="email" placeholder="Enter email"><br><br>
+  <input type="password" id="password" placeholder="Enter password"><br><br>
+  <input type="text" id="bankId" placeholder="Enter bankId"><br><br>
+ 
+  <button onclick="createUser()">Create User</button>
+ 
+  <p id="status"></p>
+ 
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+ 
+    //Your config
+    const firebaseConfig = {
+     apiKey: "AIzaSyBgWBwt_yzANIwvNFMRpQ0ZojaaJPFJDmo",
+  authDomain: "sharedhub-75b02.firebaseapp.com",
+  projectId: "sharedhub-75b02",
+  storageBucket: "sharedhub-75b02.firebasestorage.app",
+  messagingSenderId: "1083303718370",
+  appId: "1:1083303718370:web:7188b52594e0b907bcddbb"
+    };
+ 
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+ 
+    // ✅ Main function
+    async function createUser() {
+      const email = document.getElementById("email").value;
+      const password = document.getElementById("password").value;
+      const bankId = document.getElementById("bankId").value;
+ 
+      try {
+        // ✅ 1. Check bankId exists in "banks" collection
+        const bankRef = doc(db, "banks", bankId);
+        const bankSnap = await getDoc(bankRef);
+ 
+        if (!bankSnap.exists()) {
+          document.getElementById("status").innerText = "❌ Bank ID does not exist!";
+          return;
+        }
+ 
+        // ✅ 2. Create Auth user
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const uid = userCredential.user.uid;
+ 
+        // ✅ 3. Create Firestore document (UID as document ID)
+        await setDoc(doc(db, "hub_users", uid), {
+          email: email,
+          bankId: bankId
+        });
+ 
+        document.getElementById("status").innerText = "✅ User & Firestore doc created!";
+        console.log("UID:", uid);
+ 
+      } catch (error) {
+        console.error(error);
+        document.getElementById("status").innerText = "❌ Error: " + error.message;
+      }
+    }
+ 
+    // expose function to window
+    window.createUser = createUser;
+  </script>
+ 
+</body>
+</html>
+ 
+ 
+ 
